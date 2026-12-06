@@ -170,6 +170,21 @@ Optional end-to-end browser verification (with the app running locally and Chrom
 
 ---
 
+## Deploy on Vercel
+
+This repository is configured for Vercel's Python/Flask runtime via [`vercel.json`](vercel.json), [`.python-version`](.python-version), and [`app.py`](app.py):
+
+1. Go to **[vercel.com/new](https://vercel.com/new)**, select **Import Git Repository**, and pick **`YatharthDodal/MatchThread`**.
+2. Leave the **Framework Preset** as **Other** / **Flask** (Vercel automatically detects `app.py` and `requirements.txt`).
+3. Under **Environment Variables**, add:
+   - `SECRET_KEY` — a long random string so Flask session cookies verify consistently across serverless instances.
+   - `GEMINI_API_KEY` *(optional)* — your Google AI Studio key for **Live AI** mode.
+4. Click **Deploy**.
+
+> **Serverless storage note:** On Vercel (`VERCEL=1`), `app.py` automatically writes SQLite to `/tmp/matchthread` because the project directory is read-only. `/tmp` is ephemeral and scoped to each warm function instance, so room state is not shared across scaled instances or cold starts. For a single persistent container with optional mounted disk storage, use Render below.
+
+---
+
 ## Deploy on Render
 
 This repository includes a ready-to-use [`render.yaml`](render.yaml) Blueprint:

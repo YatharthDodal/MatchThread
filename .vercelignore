@@ -1,0 +1,8 @@
+.venv/
+.env
+instance/
+__pycache__/
+*.py[cod]
+.qa/
+MatchThread-source.zip
+tests/

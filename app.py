@@ -4,6 +4,7 @@ import logging
 import os
 import secrets
 import sqlite3
+import tempfile
 from contextlib import contextmanager
 from pathlib import Path
 
@@ -16,7 +17,8 @@ from match import DEFAULT, DELIVERIES, FEATURED, MATCHES, digest, is_question, s
 ROOT = Path(__file__).resolve().parent
 load_dotenv(ROOT / ".env")
 app = Flask(__name__)
-instance = Path(os.getenv("MATCHTHREAD_DATA") or ROOT / "instance")
+default_data = Path(tempfile.gettempdir()) / "matchthread" if os.getenv("VERCEL") else ROOT / "instance"
+instance = Path(os.getenv("MATCHTHREAD_DATA") or default_data)
 instance.mkdir(parents=True, exist_ok=True)
 DB = instance / "room.sqlite3"
 keyfile = instance / ".session-key"
@@ -28,7 +30,8 @@ if not os.getenv("SECRET_KEY") and not keyfile.exists():
         pass
 app.config.update(SECRET_KEY=os.getenv("SECRET_KEY") or keyfile.read_text(),
                   SESSION_COOKIE_HTTPONLY=True, SESSION_COOKIE_SAMESITE="Lax",
-                  SESSION_COOKIE_SECURE=os.environ.get("RENDER")=="true", MAX_CONTENT_LENGTH=4096)
+                  SESSION_COOKIE_SECURE=os.environ.get("RENDER")=="true" or os.environ.get("VERCEL_ENV") in ("production", "preview"),
+                  MAX_CONTENT_LENGTH=4096)
 logging.basicConfig(level=logging.INFO)
 
 
