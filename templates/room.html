@@ -1,0 +1,89 @@
+{% from "icons.html" import icon %}
+{% macro chip(m) %}<b class="avatar {{m.name|lower}}" aria-hidden="true">{{m.name[0]}}</b>{% endmacro %}
+<div id="position" data-match="{{game.id}}" data-pane="brief" data-pos="{{s.pos}}" data-mode="{{mode}}" data-version="{{version}}" data-status="{{s.status}}">
+<div class="mini" aria-hidden="true"><span>{{s.team}}</span><strong>{{s.score}}</strong><span>{{s.overs}} ov</span>{% if s.innings==2 and s.status!='result' %}<em>{{s.need}} off {{s.left}}</em>{% endif %}</div>
+
+<div class="intro">
+<div><h1>{{game.chase}} <em>vs</em> {{game.first}}</h1><p class="metadata">T20 · {{icon('pin',13)}} {{game.ground}}</p></div>
+<div class="room-tools"><select id="match-select" aria-label="Switch simulated match"><option value="" selected disabled>Switch match</option>{% for other in choices %}<option value="{{other.id}}">{{other.chase}} vs {{other.first}}{{' · current' if other.id==game.id}}</option>{% endfor %}</select>
+<button class="tour" data-action="demo-start">{{icon('play',14)}} Guided demo</button></div>
+</div>
+<div id="tour-status" hidden></div>
+
+<div class="room-grid">
+<section class="match-column" aria-label="Match">
+
+<div class="scorecard">
+<div class="stadium">
+<div class="hero-top"><span class="sim"><i></i> Simulated match</span><span class="innings">{{'1st innings' if s.innings==1 else '2nd innings'}}</span></div>
+<div class="hero-score">
+<div>
+<div class="batting"><b class="club-mark">{{s.team[:1]}}</b> {{s.team}} <span class="bat-tag">batting</span></div>
+<div class="score-line"><strong>{{s.runs}}<span>/</span>{{s.wickets}}</strong><span class="overs">{{s.overs}} <small>ov</small></span></div>
+</div>
+{% if s.target %}<div class="target-box"><small>Target</small><b>{{s.target}}</b>{% if s.target!=s.original %}<del>{{s.original}}</del>{% endif %}</div>{% endif %}
+</div>
+<p class="need-line">{% if s.status=='result' %}<b>{{s.result}}</b>{% elif s.status in ['inspection','rain'] %}<b>Play paused</b> · target still {{s.target}}{% elif s.status=="break" %}Innings break · <b>{{s.target}} to win</b>{% elif s.innings==1 %}<b>{{s.left}} balls</b> left in the innings{% else %}Need <b>{{s.need}}</b> from <b>{{s.left}} balls</b>{% endif %}</p>
+{% if rates.progress is not none %}<div class="meter" role="img" aria-label="{{s.runs}} of {{s.target}} target runs scored"><i style="width:{{rates.progress}}%"></i></div>{% endif %}
+<div class="hero-base">
+<dl class="rates">
+{% if rates.current %}<div><dt>Run rate</dt><dd>{{rates.current}}</dd></div>{% endif %}
+{% if rates.required %}<div><dt>Needed</dt><dd class="hot">{{rates.required}}</dd></div>{% endif %}
+{% if s.innings==2 %}<div><dt>{{game.first}}</dt><dd>{{s.first_score}}</dd></div>{% endif %}
+</dl>
+<div class="ball-strip" aria-label="Deliveries in the current over">{% for e in deliveries %}<span class="{{'wicket' if e.wicket else 'hot' if e.runs >= 4}}">{{'W' if e.wicket else 'Nb' if e.type=='no_ball' else 'Wd' if e.type=='wide' else '•' if not e.runs else e.runs}}</span>{% endfor %}</div>
+</div>
+</div>
+
+<div class="screen-panel">
+<button class="primary" data-catch>{{icon('bolt',18)}} Catch me up <small>20-second read</small></button>
+<div class="screen-row"><b>{{icon('screen',16)}} Your screen · {{s.overs}} overs</b><button class="latest" data-action="latest" {% if s.pos==latest %}disabled{% endif %}>Jump to latest {{icon('next',12)}}</button></div>
+<div class="transport">
+<button class="icon-btn" data-action="back" aria-label="Previous event" {% if s.pos==1 %}disabled{% endif %}>{{icon('back',14)}}<span>Prev</span></button>
+<button class="icon-btn" data-play aria-label="Play replay" {% if s.pos==latest %}disabled{% endif %}>{{icon('play',13)}}<span>Play</span></button>
+<button class="icon-btn" data-action="next" aria-label="Next event" {% if s.pos==latest %}disabled{% endif %}><span>Next</span>{{icon('next',14)}}</button>
+<input id="scrubber" aria-label="Your replay position" aria-valuetext="{{s.overs}} overs, {{here.title or 'delivery'}}" type="range" min="1" max="{{scrub_limit}}" value="{{scrub_limit if s.pos==latest else s.pos}}">
+</div>
+<p class="replay-state">{{icon('shield',13)}} {{'You are at the latest moment' if s.pos==latest else 'Later play hidden'}} <span>·</span> {{here.title or 'Delivery'}}</p>
+</div>
+</div>
+
+<div class="phone-views" aria-label="Room sections"><button data-pane-choice="brief" aria-pressed="true">{{icon('wave',18)}} Match</button><button data-pane-choice="group" aria-pressed="false">{{icon('chat',18)}} Watch group</button></div>
+{% if messages %}<button class="phone-group-preview" data-open-group><span class="stack" aria-hidden="true"><b class="avatar kabir">K</b><b class="avatar isha">I</b><b class="avatar meera">M</b></span><span class="preview-text">{{digest.text}}</span>{{icon('next',14)}}</button>{% endif %}
+
+{% if s.status in ['rain','inspection','revised'] %}<section class="rain panel"><div class="eyebrow">Official update</div><h2>{{'Chase revised' if s.status=='revised' else 'Inspection in progress' if s.status=='inspection' else 'Rain stops play'}}</h2>
+{% if s.status=='revised' %}<div class="equation"><div><small>Old target</small><del>{{s.original}}</del></div><span class="arrow" aria-hidden="true">→</span><div class="new"><small>New target</small><b>{{s.target}}</b></div><div class="needed"><small>Still needed</small><b>{{s.need}} <small>off</small> {{s.left}}</b></div></div>
+<p>{{'Baarish mein time chala gaya. Batting ko ab kam balls milengi, isliye officials ne naya target announce kiya hai.' if mode=='hinglish' else 'Time was lost to rain. The batters have fewer balls to bat, so the officials changed how many runs they need to win.' if mode=='new' else 'The officials have cut the chase to 16 overs and announced a revised DLS target.'}} {{s.team}} are {{s.score}}.</p>
+{% else %}<p>{{s.team}} are {{s.score}}. The target remains {{s.target}}. {{'Umpires ground check kar rahe hain. Time kata toh balls kam ho sakti hain, par abhi naya target announce nahi hua.' if mode=='hinglish' else 'The officials are checking the ground. If playing time is lost, the batters may have fewer balls to bat. We do not know the new length yet.' if mode=='new' else 'No reduced allocation, revised target or restart time has been announced.'}}</p>
+<div class="unknowns" aria-label="Not announced yet"><span>Overs lost ?</span><span>New target ?</span><span>Restart time ?</span></div>{% endif %}</section>{% endif %}
+
+{% if story %}<section class="panel story"><details id="story"><summary><span class="eyebrow">Post-match story</span>Where did it turn?</summary>{% for t in story %}<article><button data-seek="{{t.pos}}" class="over-link">{{t.overs}} ov · Revisit</button><h3>{{t.title}}</h3><p>{{t.fact}}</p><p><b>One reading</b> · {{t.reading}}</p>{% if t.message %}<blockquote>{{t.message.name}} · “{{t.message.text}}”</blockquote>{% endif %}<button class="text-btn" data-example="Why did the moment at {{t.overs}} overs, {{t.title|lower}}, matter?">{{icon('spark',13)}} Ask AI about this moment</button></article>{% endfor %}</details></section>{% endif %}
+
+<section class="comp panel">
+<div class="comp-head"><h2><span class="unit-icon">{{icon('spark',18)}}</span> Ask the match</h2>
+<div class="switch" role="group" aria-label="Explanation level"><button data-mode="regular" aria-pressed="{{'true' if mode=='regular' else 'false'}}">Regular</button><button data-mode="new" aria-pressed="{{'true' if mode=='new' else 'false'}}">New Fan</button><button data-mode="hinglish" aria-pressed="{{'true' if mode=='hinglish' else 'false'}}">Hinglish</button></div></div>
+<div id="answer-box" role="region" aria-label="Match answer" tabindex="-1" hidden></div>
+<div class="chips" aria-label="Try a question">{% for q in ['Can we still win this?', 'Who is bowling, and how are they doing?', 'What is a powerplay?', 'Why is everyone talking about singles?', 'What did Isha say?', 'How did this match finish?'] %}<button data-example="{{q}}">{{q}}</button>{% endfor %}</div>
+<form id="ask-form" class="ask-form"><input aria-label="Ask about this match" name="question" maxlength="320" placeholder="Ask anything about this match…" autocomplete="off" required><button aria-label="Ask question">{{icon('send',17)}}</button></form>
+<p class="sub">{{icon('shield',12)}} The AI only sees what has happened on your screen.</p>
+</section>
+
+<section class="panel timeline">
+<div class="section-title"><h2>Match timeline</h2><span>Up to your screen</span></div>
+<details class="here-detail"><summary>On your screen · innings {{s.innings}} · {{s.overs}} ov</summary><p>{{here.text}}</p>{% if here.bowler %}<small>{{here.bowler}} to {{here.batter}}</small>{% endif %}</details>
+<div class="moments">{% for e in moments|reverse %}<div class="moment {% if loop.index>3 %}older{% endif %}" {% if loop.index>3 %}hidden{% endif %}><b class="over-tag">{{e.overs}}</b><div><small>I{{e.innings}} · {{e.tag}}</small><h3>{{e.title}}</h3><p>{{e.text}}</p></div><button class="icon-btn" aria-label="Visit {{e.title}}" data-seek="{{e.id}}">{{icon('next',14)}}</button></div>{% endfor %}</div>
+{% if moments|length>3 %}<button class="text-btn" data-older>Show earlier moments</button>{% endif %}
+</section>
+</section>
+
+<aside class="panel group" aria-label="Watch group">
+<div class="group-head"><div><h2>The Pavilion</h2><div class="group-sub">Kabir, Isha, Meera and you</div></div><div class="stack" aria-hidden="true"><b class="avatar kabir">K</b><b class="avatar isha">I</b><b class="avatar meera">M</b></div></div>
+<div class="digest"><div class="digest-head">{{icon('spark',15)}} What you missed</div><p>{{digest.text}}</p>{% if messages %}<button class="ai-digest" data-digest>{{icon('spark',13)}} Summarise with AI</button><div id="digest-ai" aria-live="polite" hidden></div>{% endif %}<details id="voices"><summary>Read the reactions</summary>{% for m in digest.quotes %}<blockquote>{{m.name}} · “{{m.text}}”</blockquote>{% endfor %}</details>
+{% if digest.question %}<div class="open-question"><small>Open question</small><p>{{digest.question.text}}</p><button data-question="{{digest.question.id}}" data-text="{{digest.question.text}}">{{icon('level',14)}} Explain at {{digest.question.overs}} ov {{icon('next',12)}}</button></div>{% endif %}
+{% if digest.newest and digest.newest!=digest.question %}<p class="latest-note">Your latest reaction · {{digest.newest.text}}</p>{% endif %}</div>
+<div class="chat-head"><b>Conversation</b><span>Up to {{s.overs}} ov</span></div>
+<div class="chat-log" tabindex="0" aria-label="Visible conversation">{% for m in messages %}<article class="chat-message {{'mine' if m.name=='You'}}" id="msg-{{m.id}}">{{chip(m)}}<div class="bubble"><div class="byline"><b class="{{m.name|lower}}-name">{{m.name}}</b><small>I{{m.innings}} · {{m.overs}} ov</small></div><p>{{m.text}}</p>{% if m.question and m!=digest.question %}<button class="text-btn" data-question="{{m.id}}" data-text="{{m.text}}">Explain at {{m.overs}} ov</button>{% endif %}</div></article>{% else %}<p class="empty">Start the conversation at this moment.</p>{% endfor %}
+{% if s.pos!=latest %}<p class="locked">{{icon('shield',14)}} Anything after {{s.overs}} ov stays hidden until you get there</p>{% endif %}</div>
+<form id="react-form" class="react-form"><input aria-label="Group reaction or question" name="text" maxlength="280" placeholder="React or ask at {{s.overs}} ov…" autocomplete="off" required><button aria-label="Post to group">{{icon('send',16)}}</button></form>
+</aside>
+</div></div>

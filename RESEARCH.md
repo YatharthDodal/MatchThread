@@ -1,0 +1,31 @@
+# MatchThread research notes
+
+Desk research, 6 December 2026. The room, match and dialogue are fictional. The fan accounts below describe individual experiences. We have no interviews, prevalence estimates or measured usability results.
+
+## What fans describe
+
+| Observation | Decision for the room |
+| --- | --- |
+| A late arrival in an India–South Africa match thread asked the group what had happened to India. [Match thread](https://www.reddit.com/r/Cricket/comments/d7p9pn) | Open at 11.4 overs. Pair the chase requirement with one earlier event and one thing to watch next. Link back to that event. |
+| A viewer described hearing neighbours on cable react to wickets and boundaries ahead of their stream. [Team-BHP discussion](https://www.team-bhp.com/forum/shifting-gears/264385-what-earth-hotstar-doing-subscription-worth-anymore-5.html) | Give the viewer explicit control of their position. Apply that position to commentary, answers and group reactions before anything reaches the phone. |
+| A casual fan who had half-watched Sri Lanka–Afghanistan asked why the chase target differed from the first-innings total. [Cricket questions thread](https://www.reddit.com/r/Cricket/comments/bwj7y5) | Anchor the family member's question to the announcement. In New Fan mode, explain the shorter opportunity to score and show the runs still needed. |
+| Fans described both enjoying match-thread banter enough to miss play and having to scroll through noise to revisit useful comments. [Fans discussing match threads](https://www.reddit.com/r/Cricket/comments/c1h179) | Keep the group beside the match. Let a returning viewer read a short digest, hear distinct voices and open a question at its original moment. |
+
+## What already exists
+
+**Closest analogue for spoiler-safe catch-up.** Kayo gives viewers access to selected highlights through Key Moments. Its help says enabling No Spoilers hides Key Moments. MatchThread keeps earlier evidence available even with spoiler protection active. A viewer can inspect a previous wicket or a friend's question while everything beyond their own screen stays hidden. This comparison concerns documented features, and makes no claim about every Kayo experience. [Kayo Key Moments](https://kayosports.com.au/help/s/article/How-do-I-use-the-Kayo-Key-Moments-feature)
+
+**Score apps and group chats.** ESPNcricinfo documented searchable moments through commentary filters for wickets, fours and sixes. WhatsApp describes an optional summary of unread messages. These are familiar routes back into a match or a conversation. MatchThread joins the two by event ID, so a question can lead straight to the scoreboard and announcement its author saw. The demo uses its own room. [ESPNcricinfo match coverage](https://espnpressroom.com/press-release/cricinfo-enables-cricket-at-your-fingertips-better-than-ever/) · [WhatsApp message summaries](https://blog.whatsapp.com/catch-up-on-conversations-with-private-message-summaries)
+
+**Dream11 fit.** Dream Sports described creator-led watch-alongs and real-time reactions as a second-screen experience in December 2025. Its August 2026 announcement put scores, commentary and community together. The resulting product hypothesis is that a late arrival could join a watch-along conversation sooner if the room first restored context up to their screen. MatchThread is Yatharth Dodal's independent assignment concept. [Dream Sports watch-along announcement](https://www.dreamsports.group/media-and-blog/dream11-pivots-from-gaming-to-a-sports-entertainment-platform) · [Dream Sports platform update](https://www.dreamsports.group/media-and-blog/dream11-completes-pivot-to-a-global-sports-engagement-platform)
+
+## Rules and technical decisions
+
+- **Rain.** DLS accounts for changes in batting resources, including overs and wickets. An innings can pause while the remaining allocation is still unknown. Keep the published target in force during inspection. After a fictional umpire announcement, copy the supplied winning target and derive runs needed and legal balls left in Python. A par score describes the tie benchmark if the chase ends at a particular point. A revised winning target applies to the resumed chase. [ICC DLS overview](https://www.icc-cricket.com/about/cricket/rules-and-regulations/duckworth-lewis-stern) · [ICC methodology](https://images.icc-cricket.com/image/upload/prd/orlbya4cqyhqaceje3b2.pdf) · [ICC par score operating guidance, pp. 2 and 5](https://images.icc-cricket.com/image/upload/prd/uhmhjaaiu4j0j8wh4fm5.pdf)
+- **Question answering.** OpenAI's tool interface lets a model request a named function while the application executes it. Keep the scope in Python, expose read-only evidence tools, cap the loop and validate cited IDs. The SDK's default timeout and automatic retries can outlast an over, so configure short timeouts and fallback explicitly. [OpenAI function calling](https://developers.openai.com/api/docs/guides/function-calling) · [Official Python SDK](https://github.com/openai/openai-python#timeouts)
+- **Retrieval.** TF-IDF weights terms using frequencies in a document and across a collection. A future event would affect those weights even if omitted from the final results. Filter first, fit only on eligible material and compare against keyword overlap on labelled questions. [Text feature extraction](https://scikit-learn.org/stable/modules/feature_extraction.html#text-feature-extraction)
+- **Hosting.** Render supports Flask as a Python web service. A service's default filesystem resets across restarts and deploys. SQLite can hold ephemeral demo-room messages on a single instance. Retention across restarts requires a mounted persistent disk or a different datastore. [Render Flask deployment](https://render.com/docs/deploy-flask) · [Render disk behaviour](https://render.com/docs/disks)
+
+## What still needs fan testing
+
+Can a late arrival identify their own ball when play has stopped and multiple announcements share an over label? Can a newcomer distinguish the old target, new target and runs still needed after reading one explanation? Ask viewers on deliberately delayed streams to do both tasks during a watch-along, record time to a correct answer and count accidental spoilers. The 20-second catch-up and the usefulness of representative quotes remain hypotheses.
