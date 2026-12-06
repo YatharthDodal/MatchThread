@@ -5,3 +5,7 @@ __pycache__/
 *.py[cod]
 .qa/
 MatchThread-source.zip
+.vercel/
+
+.vercel
+.env*
